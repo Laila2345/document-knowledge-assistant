@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    name: Tests and end-to-end check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements-dev.txt
+      - name: Unit tests
+        run: pytest -v
+      - name: Start the API with the real embedding model and ask a question
+        run: |
+          uvicorn api.main:app --port 8000 &
+          sleep 5
+          curl -fsS http://localhost:8000/health
+          curl -fsS -X POST http://localhost:8000/documents -F "file=@data/sample/remote-work-policy.md"
+          curl -fsS -X POST http://localhost:8000/ask -H "Content-Type: application/json" \
+            -d '{"question": "How many days per week can I work from home?"}' \
+            | python -c "import json,sys; r=json.load(sys.stdin); print(r['answer'][:300]); assert r['sources'], 'no source found'"
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose build
