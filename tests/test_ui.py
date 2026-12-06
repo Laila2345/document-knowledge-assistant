@@ -1,5 +1,7 @@
 """Streamlit interface test: the real UI script runs against the real API (with the test embedder)."""
 
+from pathlib import Path
+
 import pytest
 import requests
 from fastapi.testclient import TestClient
@@ -7,6 +9,8 @@ from streamlit.testing.v1 import AppTest
 
 from api.main import app, get_feedback_store, get_pipeline
 from rag.feedback import FeedbackStore
+
+UI_SCRIPT = str(Path(__file__).resolve().parents[1] / "ui" / "app.py")
 
 
 @pytest.fixture
@@ -16,7 +20,7 @@ def ui(pipeline, tmp_path, monkeypatch):
     client = TestClient(app)
     # Every HTTP call made by the interface goes to the FastAPI app instead of the network.
     monkeypatch.setattr(requests, "request", lambda method, url, **kw: client.request(method, url, **kw))
-    at = AppTest.from_file("ui/app.py", default_timeout=30)
+    at = AppTest.from_file(UI_SCRIPT, default_timeout=30)
     yield at
     app.dependency_overrides.clear()
 
