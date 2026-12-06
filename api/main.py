@@ -1,6 +1,8 @@
 """REST API: upload documents, list them, ask questions."""
 
+import json
 from functools import lru_cache
+from pathlib import Path
 from typing import List
 
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
@@ -8,10 +10,13 @@ from pydantic import BaseModel, Field
 
 from rag.config import get_settings
 from rag.embeddings import SentenceTransformerEmbedder
+from rag.feedback import FeedbackStore
 from rag.loaders import UnsupportedFileError
 from rag.pipeline import RagPipeline
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+ERP_DEMO_DIR = Path(__file__).resolve().parents[1] / "data" / "erp-demo"
+ERP_GUIDE = ERP_DEMO_DIR / "guide-utilisateur-nova-erp.md"
 
 app = FastAPI(
     title="Document Knowledge Assistant",
@@ -26,6 +31,11 @@ def get_pipeline() -> RagPipeline:
     embedder = SentenceTransformerEmbedder(settings.embedding_model)
     dimension = embedder.model.get_sentence_embedding_dimension()
     return RagPipeline(settings, embedder, dimension)
+
+
+@lru_cache(maxsize=1)
+def get_feedback_store() -> FeedbackStore:
+    return FeedbackStore(get_settings().data_dir / "feedback.jsonl")
 
 
 class AskRequest(BaseModel):
@@ -44,6 +54,14 @@ class AskResponse(BaseModel):
     answer: str
     mode: str
     sources: List[SourceOut]
+
+
+class FeedbackRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    answer: str = Field(max_length=10000)
+    helpful: bool
+    comment: str = Field(default="", max_length=1000)
+    sources: List[str] = Field(default_factory=list)
 
 
 @app.get("/health")
@@ -84,3 +102,25 @@ def ask(request: AskRequest, pipeline: RagPipeline = Depends(get_pipeline)) -> A
     result = pipeline.ask(request.question)
     return AskResponse(answer=result.answer, mode=result.mode,
                        sources=[SourceOut(**s.__dict__) for s in result.sources])
+
+
+@app.post("/demo/erp", status_code=201)
+def load_erp_demo(pipeline: RagPipeline = Depends(get_pipeline)) -> dict:
+    """Index the fictional ERP user guide used for the demo."""
+    chunks = pipeline.ingest(ERP_GUIDE.name, ERP_GUIDE.read_bytes())
+    return {"document": ERP_GUIDE.name, "chunks": chunks}
+
+
+@app.get("/faq")
+def frequent_questions() -> dict:
+    return {"questions": json.loads((ERP_DEMO_DIR / "faq.json").read_text(encoding="utf-8"))}
+
+
+@app.post("/feedback", status_code=201)
+def add_feedback(request: FeedbackRequest, store: FeedbackStore = Depends(get_feedback_store)) -> dict:
+    return store.add(request.question, request.answer, request.helpful, request.comment, request.sources)
+
+
+@app.get("/feedback/stats")
+def feedback_stats(store: FeedbackStore = Depends(get_feedback_store)) -> dict:
+    return store.stats()
