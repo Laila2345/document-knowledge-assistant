@@ -92,6 +92,9 @@ docker compose up --build
 
 - Interface : http://localhost:8501
 - API et documentation interactive : http://localhost:8000/docs
+- Sous Windows : double-cliquer sur `lancer-demo.bat` (Docker Desktop démarré) ; le navigateur s'ouvre quand la démo est prête. `arreter-demo.bat` l'arrête.
+
+L'API et l'interface ont deux images séparées : l'interface (`Dockerfile.ui`) n'installe que Streamlit, sans PyTorch, ce qui allège le premier téléchargement.
 
 ### Sans Docker
 
@@ -137,7 +140,7 @@ Exemple de réponse :
 
 ## Tests
 
-`pytest` couvre l'extraction, le découpage, l'indexation, la recherche, la persistance, le remplacement et la suppression de documents, ainsi que les routes de l'API. Les tests utilisent un embedder déterministe, sans téléchargement de modèle. La CI GitHub Actions lance en plus l'évaluation sur le guide ERP avec le vrai modèle, puis démarre l'API, importe les documents d'exemple, pose des questions et enregistre un avis.
+`pytest` couvre l'interface Streamlit (le vrai script est exécuté avec `streamlit.testing` : chargement de la démo, question fréquente, avis 👍), l'extraction, le découpage, l'indexation, la recherche, la persistance, le remplacement et la suppression de documents, ainsi que les routes de l'API. Les tests utilisent un embedder déterministe, sans téléchargement de modèle. La CI GitHub Actions lance en plus l'évaluation sur le guide ERP avec le vrai modèle, puis démarre l'API, importe les documents d'exemple, pose des questions et enregistre un avis.
 
 ## Limites et pistes d'amélioration
 
