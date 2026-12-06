@@ -1,0 +1,16 @@
+[
+  {"question": "Mon compte est bloqué après plusieurs essais, que faire ?", "expected": "30 minutes"},
+  {"question": "Tous les combien de jours faut-il changer son mot de passe ?", "expected": "90 jours"},
+  {"question": "Comment créer une commande fournisseur ?", "expected": "Nouvelle commande"},
+  {"question": "Qui doit approuver une commande supérieure à 50 000 MAD ?", "expected": "responsable achats"},
+  {"question": "Comment annuler une commande ?", "expected": "motif d'annulation"},
+  {"question": "Le fournisseur a livré moins que prévu, comment faire la réception ?", "expected": "Reliquat attendu"},
+  {"question": "Pourquoi un article réceptionné n'est pas disponible ?", "expected": "QUARANTAINE"},
+  {"question": "Comment est calculé le stock disponible ?", "expected": "moins les quantités réservées"},
+  {"question": "Qui valide un ajustement de stock important ?", "expected": "chef de dépôt"},
+  {"question": "Ma commande client est bloquée pour dépassement de crédit", "expected": "service crédit"},
+  {"question": "Comment corriger une facture déjà validée ?", "expected": "avoir"},
+  {"question": "Que signifie l'erreur période comptable fermée ?", "expected": "période ouverte"},
+  {"question": "Comment exporter plus de 10 000 lignes ?", "expected": "RAP100"},
+  {"question": "Quels sont les horaires du support ERP ?", "expected": "8h30"}
+]
