@@ -19,6 +19,11 @@ class SentenceTransformerEmbedder:
     def model(self):
         return _load_model(self.model_name)
 
+    def dimension(self) -> int:
+        # The method was renamed in recent sentence-transformers versions.
+        getter = getattr(self.model, "get_embedding_dimension", None) or self.model.get_sentence_embedding_dimension
+        return getter()
+
     def embed(self, texts: List[str]) -> np.ndarray:
         vectors = self.model.encode(texts, batch_size=32, normalize_embeddings=True, show_progress_bar=False)
         return np.asarray(vectors, dtype="float32")
