@@ -6,13 +6,32 @@ import requests
 import streamlit as st
 
 API_URL = os.getenv("API_URL", "http://localhost:8000")
+# Online demo (Streamlit Community Cloud): the API runs inside the Streamlit process instead of a separate server.
+EMBEDDED_API = os.getenv("EMBEDDED_API") == "1"
 
 st.set_page_config(page_title="Document Knowledge Assistant", page_icon="📚", layout="wide")
 st.title("📚 Document Knowledge Assistant")
 st.caption("Posez vos questions sur votre documentation : chaque réponse cite les passages utilisés.")
 
 
+@st.cache_resource(show_spinner="Chargement du modèle et de la démo ERP…")
+def embedded_client():
+    from fastapi.testclient import TestClient
+
+    from api.main import app as api_app
+
+    client = TestClient(api_app)
+    client.post("/demo/erp")  # the online demo starts with the ERP guide already indexed
+    return client
+
+
 def api(method: str, path: str, **kwargs):
+    if EMBEDDED_API:
+        response = embedded_client().request(method, path, **kwargs)
+        if response.status_code >= 400:
+            st.error(response.json().get("detail", "Erreur inattendue"))
+            return None
+        return response.json()
     try:
         response = requests.request(method, f"{API_URL}{path}", timeout=120, **kwargs)
     except requests.ConnectionError:
