@@ -28,7 +28,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as tmp:
         settings = replace(get_settings(), data_dir=Path(tmp), groq_api_key="")
         embedder = SentenceTransformerEmbedder(settings.embedding_model)
-        pipeline = RagPipeline(settings, embedder, embedder.model.get_sentence_embedding_dimension())
+        pipeline = RagPipeline(settings, embedder, embedder.dimension())
         guide = DEMO / "guide-utilisateur-nova-erp.md"
         pipeline.ingest(guide.name, guide.read_bytes())
         report = evaluate(pipeline, load_cases(DEMO / "evaluation.json"), args.k)
