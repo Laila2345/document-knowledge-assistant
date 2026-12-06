@@ -58,7 +58,7 @@ with st.sidebar:
     st.header("Questions fréquentes")
     faq = api("GET", "/faq") or {"questions": []}
     for i, faq_question in enumerate(faq["questions"]):
-        if st.button(faq_question, key=f"faq-{i}", use_container_width=True):
+        if st.button(faq_question, key=f"faq-{i}"):
             st.session_state.pending_question = faq_question
 
     st.header("Avis des utilisateurs")
