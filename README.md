@@ -15,6 +15,30 @@ Projet réalisé par **Laila Anflousse**, étudiante en Master 2 Ingénierie Log
 - **Seuil de pertinence** : si aucun passage n'est assez proche de la question, l'assistant le dit au lieu d'inventer une réponse.
 - **API REST** (FastAPI) et **interface web** (Streamlit) avec historique de conversation et sources dépliables.
 - Index **persistant** sur disque, suppression et remplacement de documents.
+- **Démo « assistant ERP »** : un guide utilisateur d'ERP fictif (NovaERP) chargeable en un clic, avec des **questions fréquentes** prêtes à poser.
+- **Avis des utilisateurs** 👍/👎 avec commentaire : taux de réponses utiles et liste des questions mal traitées, pour enrichir la documentation.
+- **Évaluation de la qualité** de la recherche sur un jeu de questions annotées (hit rate, MRR), lancée à chaque push par la CI.
+
+## Démo : assistant pour les utilisateurs d'un ERP
+
+Cas d'usage visé : aider les utilisateurs d'un ERP à trouver rapidement une réponse fiable dans les guides utilisateurs (« comment créer une commande fournisseur ? », « que signifie ce message d'erreur ? »), au lieu de parcourir des dizaines de pages ou d'ouvrir un ticket.
+
+- `data/erp-demo/guide-utilisateur-nova-erp.md` : guide **fictif** (connexion, achats, réception, stock, ventes, facturation, erreurs fréquentes). NovaERP n'existe pas ; avec une vraie documentation, il suffit d'importer les PDF des guides.
+- `data/erp-demo/faq.json` : questions fréquentes affichées dans l'interface.
+- `data/erp-demo/evaluation.json` : 14 questions annotées avec le passage attendu.
+
+Dans l'interface : **Charger la démo ERP**, puis cliquer sur une question fréquente ou poser la sienne, et noter la réponse 👍/👎.
+
+Évaluer la recherche avec le vrai modèle :
+
+```bash
+python scripts/evaluate.py            # tableau question par question + hit rate@4 et MRR
+```
+
+- **Hit rate@4** : part des questions pour lesquelles le bon passage figure parmi les 4 sources.
+- **MRR** : 1 si le bon passage est en 1re position, 1/2 en 2e, etc., en moyenne.
+
+La CI échoue si le hit rate passe sous 70 %, ce qui évite qu'une modification (taille des passages, modèle d'embeddings) dégrade la recherche sans qu'on s'en rende compte.
 
 ## Architecture
 
@@ -45,6 +69,9 @@ Projet réalisé par **Laila Anflousse**, étudiante en Master 2 Ingénierie Log
 | `rag/vector_store.py` | Index FAISS + métadonnées (document, page), sauvegarde sur disque |
 | `rag/llm.py` | Appel au LLM Groq avec un prompt qui impose les citations |
 | `rag/pipeline.py` | Orchestration : import, recherche, génération de la réponse |
+| `rag/feedback.py` | Avis des utilisateurs (👍/👎), statistiques et questions à revoir |
+| `rag/evaluation.py` | Évaluation de la recherche (hit rate, MRR) |
+| `scripts/evaluate.py` | Évaluation sur le guide ERP de démo avec le vrai modèle |
 | `api/main.py` | API FastAPI |
 | `ui/app.py` | Interface Streamlit |
 
@@ -89,6 +116,10 @@ Un document d'exemple est fourni : `data/sample/remote-work-policy.md`. Importez
 | POST | `/documents` | Importer un fichier (multipart, champ `file`) |
 | DELETE | `/documents/{nom}` | Retirer un document de l'index |
 | POST | `/ask` | `{"question": "..."}` → réponse, mode et sources |
+| POST | `/demo/erp` | Indexer le guide ERP fictif de démo |
+| GET | `/faq` | Questions fréquentes |
+| POST | `/feedback` | `{"question", "answer", "helpful", "comment"}` → enregistre un avis |
+| GET | `/feedback/stats` | Taux de réponses utiles et questions à revoir |
 
 Exemple de réponse :
 
@@ -104,11 +135,12 @@ Exemple de réponse :
 
 ## Tests
 
-`pytest` couvre l'extraction, le découpage, l'indexation, la recherche, la persistance, le remplacement et la suppression de documents, ainsi que les routes de l'API. Les tests utilisent un embedder déterministe, sans téléchargement de modèle. La CI GitHub Actions lance en plus l'API avec le vrai modèle, importe le document d'exemple et pose une question.
+`pytest` couvre l'extraction, le découpage, l'indexation, la recherche, la persistance, le remplacement et la suppression de documents, ainsi que les routes de l'API. Les tests utilisent un embedder déterministe, sans téléchargement de modèle. La CI GitHub Actions lance en plus l'évaluation sur le guide ERP avec le vrai modèle, puis démarre l'API, importe les documents d'exemple, pose des questions et enregistre un avis.
 
 ## Limites et pistes d'amélioration
 
 - Les PDF scannés (images) ne sont pas lus : il faudrait ajouter une étape d'OCR.
 - Index FAISS exact (`IndexFlatIP`) : adapté à quelques milliers de passages ; pour de gros volumes, utiliser un index approché (IVF, HNSW).
-- Évaluer la qualité des réponses sur un jeu de questions annotées (précision de la recherche, fidélité aux sources).
+- Évaluer aussi la fidélité des réponses générées par le LLM (pas seulement la recherche), par exemple avec RAGAS.
+- Utiliser les avis 👎 pour repérer les manques de la documentation et constituer de nouvelles questions d'évaluation.
 - Ajouter un reranker (cross-encoder) pour améliorer l'ordre des passages.
