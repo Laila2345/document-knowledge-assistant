@@ -18,6 +18,10 @@ def api(method: str, path: str, **kwargs):
     except requests.ConnectionError:
         st.error(f"L'API n'est pas joignable sur {API_URL}. Lancez-la avec `uvicorn api.main:app`.")
         st.stop()
+    except requests.Timeout:
+        st.warning("L'API est en train de démarrer : au premier lancement, elle télécharge le modèle d'IA "
+                   "(quelques minutes). Rechargez la page dans un instant.")
+        st.stop()
     if response.status_code >= 400:
         st.error(response.json().get("detail", "Erreur inattendue"))
         return None
