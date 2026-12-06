@@ -51,3 +51,16 @@ def test_index_is_persisted(settings):
     reloaded = VectorStore.load_or_create(DIM, settings.data_dir)
     assert reloaded.index.ntotal == len(first.store.chunks)
     assert reloaded.documents() == first.documents()
+
+
+def test_greeting_gets_a_helpful_reply_without_search(pipeline):
+    pipeline.ingest("policy.md", POLICY.encode())
+    for text in ["bonjour", "Salut !", "merci beaucoup", "Hello"]:
+        answer = pipeline.ask(text)
+        assert answer.mode == "info" and answer.sources == []
+        assert "Bonjour" in answer.answer
+
+
+def test_not_found_message_is_in_french(pipeline):
+    pipeline.ingest("policy.md", POLICY.encode())
+    assert "Je n'ai pas trouvé" in pipeline.ask("zebra quantum volcano").answer
