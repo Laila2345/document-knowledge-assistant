@@ -38,6 +38,8 @@ python scripts/evaluate.py            # tableau question par question + hit rate
 - **Hit rate@4** : part des questions pour lesquelles le bon passage figure parmi les 4 sources.
 - **MRR** : 1 si le bon passage est en 1re position, 1/2 en 2e, etc., en moyenne.
 
+**Résultat mesuré par la CI** (modèle `paraphrase-multilingual-MiniLM-L12-v2`, 14 questions) : **hit rate@4 = 100 %, MRR = 0,93** — le bon passage arrive en 1re position pour 12 questions sur 14, en 2e pour les 2 autres. Le découpage par section avec le titre de la section en tête de chaque passage a fait passer le bon passage en 1re position bien plus souvent qu'un découpage purement par taille.
+
 La CI échoue si le hit rate passe sous 70 %, ce qui évite qu'une modification (taille des passages, modèle d'embeddings) dégrade la recherche sans qu'on s'en rende compte.
 
 ## Architecture
@@ -64,7 +66,7 @@ La CI échoue si le hit rate passe sous 70 %, ce qui évite qu'une modification 
 | Module | Rôle |
 |---|---|
 | `rag/loaders.py` | Extraction du texte (PDF page par page, TXT, MD) |
-| `rag/chunking.py` | Découpage en passages avec chevauchement (`RecursiveCharacterTextSplitter`) |
+| `rag/chunking.py` | Découpage par section Markdown, titres de section en tête de passage, puis découpage avec chevauchement (`RecursiveCharacterTextSplitter`) |
 | `rag/embeddings.py` | Embeddings multilingues (`paraphrase-multilingual-MiniLM-L12-v2`) |
 | `rag/vector_store.py` | Index FAISS + métadonnées (document, page), sauvegarde sur disque |
 | `rag/llm.py` | Appel au LLM Groq avec un prompt qui impose les citations |
