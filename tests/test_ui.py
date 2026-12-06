@@ -58,3 +58,17 @@ def test_ui_free_question(ui):
     at.chat_input[0].set_value("Comment corriger une facture déjà validée ?").run()
     assert not at.exception
     assert "avoir" in texts(at).lower()
+
+
+def test_online_entry_point_runs_the_api_in_process(pipeline, tmp_path, monkeypatch):
+    """Streamlit Community Cloud entry point: no API server, the demo guide is indexed at startup."""
+    monkeypatch.setenv("EMBEDDED_API", "1")
+    app.dependency_overrides[get_pipeline] = lambda: pipeline
+    app.dependency_overrides[get_feedback_store] = lambda: FeedbackStore(tmp_path / "feedback.jsonl")
+    entry = str(Path(__file__).resolve().parents[1] / "deploy" / "streamlit" / "streamlit_app.py")
+    at = AppTest.from_file(entry, default_timeout=30).run()
+    assert not at.exception
+    assert "guide-utilisateur-nova-erp.md" in texts(at)
+    at.chat_input[0].set_value("Comment corriger une facture déjà validée ?").run()
+    assert "avoir" in texts(at).lower()
+    app.dependency_overrides.clear()
