@@ -22,6 +22,8 @@ jobs:
           pip install -r requirements-dev.txt
       - name: Unit tests
         run: pytest -v
+      - name: Evaluate retrieval on the ERP demo guide (real model)
+        run: python scripts/evaluate.py --min-hit-rate 0.7
       - name: Start the API with the real embedding model and ask a question
         run: |
           uvicorn api.main:app --port 8000 &
@@ -31,6 +33,13 @@ jobs:
           curl -fsS -X POST http://localhost:8000/ask -H "Content-Type: application/json" \
             -d '{"question": "How many days per week can I work from home?"}' \
             | python -c "import json,sys; r=json.load(sys.stdin); print(r['answer'][:300]); assert r['sources'], 'no source found'"
+          curl -fsS -X POST http://localhost:8000/demo/erp
+          curl -fsS -X POST http://localhost:8000/ask -H "Content-Type: application/json" \
+            -d '{"question": "Comment corriger une facture déjà validée ?"}' \
+            | python -c "import json,sys; r=json.load(sys.stdin); print(r['answer'][:300]); assert 'avoir' in r['answer'].lower()"
+          curl -fsS -X POST http://localhost:8000/feedback -H "Content-Type: application/json" \
+            -d '{"question": "test", "answer": "test", "helpful": true}'
+          curl -fsS http://localhost:8000/feedback/stats
 
   docker:
     name: Docker image builds
