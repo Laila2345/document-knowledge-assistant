@@ -29,7 +29,7 @@ app = FastAPI(
 def get_pipeline() -> RagPipeline:
     settings = get_settings()
     embedder = SentenceTransformerEmbedder(settings.embedding_model)
-    dimension = embedder.model.get_sentence_embedding_dimension()
+    dimension = embedder.dimension()
     return RagPipeline(settings, embedder, dimension)
 
 
